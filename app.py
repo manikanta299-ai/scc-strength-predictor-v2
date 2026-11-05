@@ -1,7 +1,7 @@
 # ==============================================================================
-# SCC compressive strength predictor (revised model)
+# SCC compressive strength predictor (revised model) - RESEARCH PROTOTYPE
 # Untuned Extra Trees + bounded KNN imputation, 15 pre-hardening inputs (set A),
-# 90 % / 95 % split-conformal prediction intervals.
+# 90 % / 95 % cross-conformal prediction intervals.
 #
 # Run:  streamlit run app.py
 # Needs: models/gui_model.joblib (created by 06_gui_model.py)
@@ -39,9 +39,13 @@ def impute(x):
 # ----------------------------------------------------------------------------------
 # Header
 # ----------------------------------------------------------------------------------
-st.title("AI-Based SCC Compressive Strength Predictor")
+st.title("AI-Based SCC Compressive Strength Predictor (research prototype)")
 st.write("28-day compressive strength of self-compacting concrete with FFA, GGBS, MK, RHA or SCBA. "
-         "Extra Trees model with KNN imputation of missing inputs and 90% conformal prediction interval.")
+         "Extra Trees model with KNN imputation of missing inputs and a 90% or 95% cross-conformal "
+         "prediction interval.")
+st.warning("Research prototype. The predictions are not engineering design values. They apply to mixes "
+           "similar to those in the database. For a new material source or laboratory, the model has an "
+           "error of about 12-13 MPa and must first be calibrated with 2-3 trial mixes.")
 
 with st.sidebar:
     st.header("About the model")
@@ -51,8 +55,10 @@ with st.sidebar:
         f"- Missing inputs are imputed by KNN (k = 8) from the database\n"
         f"- Cross-validated accuracy: R² = {pkg['oof']['R2']:.2f}, RMSE = {pkg['oof']['RMSE']:.1f} MPa\n"
         f"- Strength range of the database: {pkg['target_range'][0]:.0f}–{pkg['target_range'][1]:.0f} MPa")
-    st.info("Valid for mixes within the database ranges. For a new material source or laboratory, "
-            "calibrate with a few trial mixes.")
+    st.info("Intended use: research and preliminary screening of mixes within the database ranges. "
+            "Not for structural design or acceptance decisions. For a new material source or laboratory, "
+            "cast 2-3 trial mixes, compare them with the predictions and correct the predictions by the "
+            "mean difference.")
     level = st.radio("Prediction interval", ["90%", "95%"], horizontal=True)
 
 # ----------------------------------------------------------------------------------
@@ -120,6 +126,8 @@ if st.button("Predict strength", type="primary"):
     r1, r2 = st.columns(2)
     r1.metric("Predicted 28-day compressive strength", f"{pred:.1f} MPa")
     r2.metric(f"{level} prediction interval", f"{lo_pi:.1f} – {hi_pi:.1f} MPa")
+    st.caption("Research estimate for mixes similar to the database; not a design value. "
+               "Calibrate with trial mixes for a new material source or laboratory.")
 
     out_of_range = [f"{labels[f][0]} = {values[f]:g} (range {ranges[f][0]:g}–{ranges[f][1]:g})"
                     for f in feats if values[f] is not None
@@ -140,5 +148,7 @@ if st.button("Predict strength", type="primary"):
         }), hide_index=True, use_container_width=True)
 
 st.divider()
-st.caption("The interval is a split-conformal interval calibrated on cross-validated residuals; it covers about "
-           "90% (or 95%) of new mixes similar to those in the database.")
+st.caption("The interval is a cross-conformal interval calibrated on five-fold cross-validated residuals of the "
+           "160 mixes. For mixes similar to those in the database, it covered 90.6% (90% level) and 95.6% "
+           "(95% level) of the measured strengths. For mixes from studies not in the database, the coverage "
+           "fell to 52.5% and 69.4%, so the interval is not a guarantee for new material sources or laboratories.")
