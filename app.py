@@ -45,7 +45,8 @@ st.write("28-day compressive strength of self-compacting concrete with FFA, GGBS
          "prediction interval.")
 st.warning("Research prototype. The predictions are not engineering design values. They apply to mixes "
            "similar to those in the database. For a new material source or laboratory, the model has an "
-           "error of about 12-13 MPa and must first be calibrated with 2-3 trial mixes.")
+           "error of about 12-13 MPa. The app has not been validated for engineering design, with or "
+           "without local calibration, and it does not implement any calibration.")
 
 with st.sidebar:
     st.header("About the model")
@@ -55,10 +56,9 @@ with st.sidebar:
         f"- Missing inputs are imputed by KNN (k = 8) from the database\n"
         f"- Cross-validated accuracy: R² = {pkg['oof']['R2']:.2f}, RMSE = {pkg['oof']['RMSE']:.1f} MPa\n"
         f"- Strength range of the database: {pkg['target_range'][0]:.0f}–{pkg['target_range'][1]:.0f} MPa")
-    st.info("Intended use: research and preliminary screening of mixes within the database ranges. "
-            "Not for structural design or acceptance decisions. For a new material source or laboratory, "
-            "cast 2-3 trial mixes, compare them with the predictions and correct the predictions by the "
-            "mean difference.")
+    st.info("Research prototype for the preliminary screening of mixes similar to those in the database. "
+            "Not validated for engineering design, with or without local calibration. "
+            "No calibration to a new material source or laboratory is implemented.")
     level = st.radio("Prediction interval", ["90%", "95%"], horizontal=True)
 
 # ----------------------------------------------------------------------------------
@@ -127,7 +127,7 @@ if st.button("Predict strength", type="primary"):
     r1.metric("Predicted 28-day compressive strength", f"{pred:.1f} MPa")
     r2.metric(f"{level} prediction interval", f"{lo_pi:.1f} – {hi_pi:.1f} MPa")
     st.caption("Research estimate for mixes similar to the database; not a design value. "
-               "Calibrate with trial mixes for a new material source or laboratory.")
+               "Not validated for a new material source or laboratory.")
 
     out_of_range = [f"{labels[f][0]} = {values[f]:g} (range {ranges[f][0]:g}–{ranges[f][1]:g})"
                     for f in feats if values[f] is not None
